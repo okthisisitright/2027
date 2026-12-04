@@ -342,15 +342,15 @@ internal fun StampFrame(
 }
 
 @Composable
-internal fun MotionSignal(): () -> Unit {
+internal fun rememberMotionSignal(): () -> Unit {
     val haptics = LocalHapticFeedback.current
-    return { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    return remember(haptics) { { haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
 }
 
-private val monthFormatter = DateTimeFormatter.ofPattern("MMMM", Locale.getDefault())
-private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.getDefault())
-private val shortFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
-internal fun YearMonth.title(): String = format(monthFormatter)
-internal fun LocalDate.short(): String = format(shortFormatter)
-internal fun LocalDate.full(): String = format(dateFormatter)
+private val monthFormatter = DateTimeFormatter.ofPattern("MMMM", Locale.ROOT)
+private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ROOT)
+private val shortFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.ROOT)
+internal fun YearMonth.title(): String = format(monthFormatter.withLocale(Locale.getDefault()))
+internal fun LocalDate.short(): String = format(shortFormatter.withLocale(Locale.getDefault()))
+internal fun LocalDate.full(): String = format(dateFormatter.withLocale(Locale.getDefault()))
 internal fun String.caps(): String = uppercase(Locale.getDefault())

@@ -112,10 +112,11 @@ private fun ArchiveBanner(
         val ordered = memories.takeLast(4).reversed()
         val emptyArts = listOf(R.drawable.cover_ocean, R.drawable.cover_aurora, R.drawable.cover_ocean)
         val count = if (ordered.isEmpty()) 3 else ordered.size
+        val step = minOf(stampWidth * .68f, (maxWidth - stampWidth - 24.dp) / maxOf(1, count - 1))
+        val start = (maxWidth - stampWidth - step * (count - 1)) / 2
         repeat(count) { index ->
             val day = ordered.getOrNull(index)
-            val offset = if (count == 1) maxWidth * .37f else (maxWidth - stampWidth - 17.dp) *
-                ((count - index - 1f) / (count + .3f)) + 12.dp
+            val offset = start + step * (count - index - 1)
             StampFrame(Modifier.offset(x = offset, y = (22 + index * 27).dp).size(stampWidth, stampWidth * .9f)
                 .graphicsLayer { rotationZ = if (index % 2 == 0) -11f + index * 2 else 9f; alpha = if (day == null) .62f else 1f }
                 .then(if (day == null) Modifier else Modifier.clickable { open(day.date) })) {

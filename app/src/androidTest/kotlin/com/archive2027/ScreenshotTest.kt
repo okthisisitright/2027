@@ -34,6 +34,8 @@ class ScreenshotTest {
 
         fun capture(name: String) {
             compose.waitForIdle()
+            instrument.waitForIdleSync()
+            android.os.SystemClock.sleep(360)
             val bitmap = requireNotNull(instrument.uiAutomation.takeScreenshot())
             File(shots, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
@@ -97,5 +99,10 @@ class ScreenshotTest {
         capture("voucher")
         tab("Yearbook")
         capture("yearbook")
+        if (today.year < 2027) compose.onNodeWithContentDescription("Previous year").performClick()
+        compose.onNodeWithText("Collection").performClick()
+        capture("year-collection")
+        compose.onNodeWithText("Review").performClick()
+        capture("year-review")
     }
 }
