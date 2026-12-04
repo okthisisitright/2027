@@ -41,6 +41,7 @@ private val sections = linkedMapOf(
 @Composable
 internal fun ArchiveRoot(model: ArchiveViewModel) {
     val archive by model.state.collectAsStateWithLifecycle()
+    val loading by model.saving.collectAsStateWithLifecycle()
     val data = archive
     val toast by model.message.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
@@ -96,8 +97,11 @@ internal fun ArchiveRoot(model: ArchiveViewModel) {
         ) { inner ->
             if (data == null) {
                 Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) {
-                    if (toast == null) CircularProgressIndicator(Modifier.size(24.dp), color = Lime, strokeWidth = 2.dp)
-                    else Action("Try again", { model.reload() })
+                    if (loading) CircularProgressIndicator(Modifier.size(24.dp), color = Lime, strokeWidth = 2.dp)
+                    else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Body("The archive couldn’t open.")
+                        Action("Try again", { model.reload() })
+                    }
                 }
             } else {
                 val curve = CubicBezierEasing(.22f, 1f, .36f, 1f)

@@ -49,7 +49,7 @@ internal fun MoodScreen(data: Archive, model: ArchiveViewModel, initial: YearMon
     var drop by remember { mutableStateOf<Pair<LocalDate, Mood>?>(null) }
     val entries = data.month(month).filter { it.mood != null }
     val busy by model.saving.collectAsStateWithLifecycle()
-    val vibrate = MotionSignal()
+    val vibrate = rememberMotionSignal()
     val painted = data.day(selected).mood
 
     Page {

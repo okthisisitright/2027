@@ -59,7 +59,7 @@ internal fun TodayScreen(
     val day = archive.day(date)
     val month = YearMonth.from(date)
     val check = archive.attendance(date)
-    val vibrate = MotionSignal()
+    val vibrate = rememberMotionSignal()
     val busy by model.saving.collectAsStateWithLifecycle()
     Page {
         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -129,11 +129,11 @@ internal fun TodayScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Section("Checkpoints")
-                Label("${check.completed} / ${check.due}", Lime)
+                if (check.due == 0) Action("Set a goal", openGrowth, background = Lift, foreground = White)
+                else Label("${check.completed} / ${check.due}", Lime)
             }
             if (check.due == 0) {
                 Body("Create a goal with a daily checkpoint to start tracking your progress.")
-                Action("Set a goal", openGrowth, background = Lift, foreground = White)
             } else {
                 archive.checkpoints(date).forEach { checkpoint ->
                     CheckpointRow(checkpoint, Completion(checkpoint.id, date) in archive.completions, !busy) {
@@ -228,7 +228,7 @@ internal fun StampScreen(day: Day, model: ArchiveViewModel, close: () -> Unit, o
     val context = LocalContext.current
     val busy by model.saving.collectAsStateWithLifecycle()
     val reduced = LocalReduced.current
-    val vibrate = MotionSignal()
+    val vibrate = rememberMotionSignal()
     val settle = remember { Animatable(1f) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {

@@ -60,7 +60,9 @@ class ArchiveViewModel(application: Application) : AndroidViewModel(application)
             withContext(NonCancellable) {
                 val photo = picked?.let { photos.save(it) } ?: existing
                 val old = store.saveStamp(date, photo, text, favorite && photo != null)
-                if (old != null && old != photo) photos.delete(old)
+                if (old != null && old != photo && store.state.value?.days?.values?.none { it.photo == old } == true) {
+                    photos.delete(old)
+                }
                 if (picked != null) runCatching {
                     app.contentResolver.releasePersistableUriPermission(picked, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }

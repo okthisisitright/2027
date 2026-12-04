@@ -46,7 +46,7 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     var revealed by rememberSaveable { mutableStateOf<String?>(null) }
     val busy by model.saving.collectAsStateWithLifecycle()
-    val vibrate = MotionSignal()
+    val vibrate = rememberMotionSignal()
     val credit = data.preferences.creditName
 
     Page {
