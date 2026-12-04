@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "design-motion-principles": {
+      "commit": "4a9ca879f24a361f4dca4174fe2da0f67b5ddee3",
+      "computedHash": "afbcdb7fd0afa5cd5aaa43e4766e7326067f2ee45901e35aef912243259d0735",
+      "skillPath": "skills/design-motion-principles/SKILL.md",
+      "source": "kylezantos/design-motion-principles",
+      "sourceType": "github"
+    },
+    "interface-design": {
+      "commit": "2f9be3206855bcb2d1d0af262c8bae25cba6658d",
+      "computedHash": "1491bb966a2c289550e0d6eb25c19b0570ead479240f6b2ba5766d94599ea744",
+      "skillPath": ".claude/skills/interface-design/SKILL.md",
+      "source": "Dammyjay93/interface-design",
+      "sourceType": "github"
+    },
+    "typography-audit": {
+      "commit": "5baae5b03687d64174fee6506d392726a5a6d8f4",
+      "computedHash": "d2f8f2ddf644f5fd65134e91a1e85cdca8bfec1def90cc3be561af5191cd942d",
+      "skillPath": "skills/typography-audit/SKILL.md",
+      "source": "mblode/agent-skills",
+      "sourceType": "github"
+    },
+    "ui-animation": {
+      "commit": "5baae5b03687d64174fee6506d392726a5a6d8f4",
+      "computedHash": "94fa660ad5554e946ae946201e495f959332fe785a2bd9d808cfe163d03806e3",
+      "skillPath": "skills/ui-animation/SKILL.md",
+      "source": "mblode/agent-skills",
+      "sourceType": "github"
+    },
+    "zero-to-design": {
+      "commit": "20129bdab4cc4b69c24741fe26fc7626ceb33c38",
+      "computedHash": "fa3a376133f045b8b78da4f261ede4dc0be2e2f06f1cade14f163bcb230fa99f",
+      "skillPath": "SKILL.md",
+      "source": "mitaraifail/zero-to-design",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
