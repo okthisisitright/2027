@@ -83,7 +83,7 @@ class ScreenshotTest {
         capture("mood")
         compose.onNodeWithText("Stressed").performScrollTo().performClick()
         compose.waitUntil(30_000) { app.store.state.value?.day(today)?.mood == Mood.STRESSED }
-        compose.onNodeWithText("Mood calendar").performScrollTo()
+        compose.onNodeWithText("Mood across the month").performScrollTo()
         capture("mood-calendar")
         compose.onNodeWithContentDescription("Back").performClick()
         tab("Archive")
@@ -123,5 +123,12 @@ class ScreenshotTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("Daily reminder").assertExists()
         capture("settings")
+        val launcher = context.packageManager.getApplicationIcon(context.packageName)
+        check(launcher is android.graphics.drawable.AdaptiveIconDrawable)
+        val mark = Bitmap.createBitmap(384, 384, Bitmap.Config.ARGB_8888)
+        launcher.setBounds(0, 0, mark.width, mark.height)
+        launcher.draw(android.graphics.Canvas(mark))
+        File(shots, "launcher.png").outputStream().use { mark.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        mark.recycle()
     }
 }
