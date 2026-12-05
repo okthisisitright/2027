@@ -105,7 +105,14 @@ internal fun MoodPicker(selected: Mood?, enabled: Boolean, choose: (Mood) -> Uni
 
 @Composable
 internal fun JarPanel(entries: List<Day>, month: YearMonth, drop: Pair<LocalDate, Mood>? = null) {
-    val most = entries.groupingBy { it.mood }.eachCount().entries.maxByOrNull { it.value }?.key
+    val tallies = entries.mapNotNull(Day::mood).groupingBy { it }.eachCount()
+    val topCount = tallies.values.maxOrNull()
+    val leaders = tallies.filterValues { it == topCount }.keys
+    val summary = when {
+        leaders.isEmpty() -> "Mood entries"
+        leaders.size == 1 -> "Most logged · ${leaders.first().label}"
+        else -> "${leaders.size} moods tied for most logged"
+    }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(
         Brush.verticalGradient(listOf(Lavender, Mint, Mint))).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -113,7 +120,7 @@ internal fun JarPanel(entries: List<Day>, month: YearMonth, drop: Pair<LocalDate
             Text(entries.size.toString(), color = Ink, style = FigureStyle.copy(fontSize = 59.sp, lineHeight = 62.sp))
             Column(Modifier.padding(start = 9.dp)) {
                 Label("OF ${month.lengthOfMonth()} DAYS", Ink)
-                Body(if (most == null) "Mood entries" else "Most logged · ${most.label}", color = PaperMuted)
+                Body(summary, color = PaperMuted)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -139,7 +146,6 @@ internal fun JarPanel(entries: List<Day>, month: YearMonth, drop: Pair<LocalDate
                 }
             }
             Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val tallies = entries.groupingBy { it.mood }.eachCount()
                 if (tallies.isEmpty()) {
                     Mood.entries.take(4).forEach { Stone(it, Modifier.size(21.dp).graphicsLayer { alpha = .55f }) }
                 } else Mood.entries.filter { it in tallies }.forEach { mood ->

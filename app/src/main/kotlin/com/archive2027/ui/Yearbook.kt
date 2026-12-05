@@ -97,7 +97,7 @@ internal fun YearbookScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stone(mood, Modifier.size(26.dp))
                         Body(mood.label, Modifier.weight(1f), White)
-                        Label("$number DAYS", Moss)
+                        Label(if (number == 1) "1 DAY" else "$number DAYS", Moss)
                     }
                 }
                 Hairline()

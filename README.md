@@ -31,4 +31,5 @@ SQLite keeps the archive, credit ledger and outbox in the app sandbox. A stamp s
 - [Design system](DESIGN.md)
 - [Artwork and licenses](docs/ASSETS.md)
 - [Relis integration contract](docs/NEXUS-BRIDGE.md)
+- [Validation and screenshots](docs/VALIDATION.md)
 - [Implementation checklist](docs/IMPLEMENTATION-CHECKLIST.md)

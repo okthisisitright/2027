@@ -43,7 +43,7 @@ class ScreenshotTest {
 
         fun tab(name: String) = compose.onAllNodesWithText(name)[0].performClick()
 
-        compose.waitUntil(60_000) { app.store.state.value != null }
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("DAILY STAMP").fetchSemanticsNodes().isNotEmpty() }
         capture("today-empty")
 
         runBlocking {
