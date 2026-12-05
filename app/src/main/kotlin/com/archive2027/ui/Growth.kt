@@ -1,6 +1,9 @@
 package com.archive2027.ui
 
 import android.app.DatePickerDialog
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +25,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +69,7 @@ internal fun GrowthScreen(data: Archive, model: ArchiveViewModel, date: LocalDat
         Section("Goals")
         if (data.goals.isEmpty()) {
             Body("Set a goal for the year, quarter, month or week. Add repeatable checkpoints to make it part of your day.")
-            Action("Create a goal", { selection = "new" }, background = Lift, foreground = White)
+            Action("Create a goal", { selection = "new" }, background = Lift, foreground = Ink)
         } else {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 ToggleChip("All", goalFilter == null, { goalFilter = null })
@@ -97,36 +101,39 @@ internal fun ProgressSummary(data: Archive, start: LocalDate, end: LocalDate, pe
             .mapValues { (_, goals) -> goals.sumOf { goal -> data.attendance(start, end, goal.id).completed } }
             .filterValues { it > 0 }.toList().sortedByDescending { it.second }
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Raised).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Label("${period.caps()} CHECKPOINTS", Moss)
+    val reduced = LocalReduced.current
+    val share by animateFloatAsState(count.share, if (reduced) snap() else spring(dampingRatio = .87f, stiffness = 300f), label = "completion")
+    val streak = if (end < start) 0 else data.streak(end)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))
+        .background(Brush.linearGradient(listOf(White, Color(0xFFE4E6FA), Color(0xFFCCD2F4))))
+        .border(1.dp, White, RoundedCornerShape(32.dp)).padding(horizontal = 17.dp, vertical = 15.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(122.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = 7.dp.toPx()
-                    val padding = stroke / 2
-                    val dimension = Size(size.width - stroke, size.height - stroke)
-                    repeat(25) { i ->
-                        val color = if ((i + 1f) / 25 <= count.share) Lime else Rule
-                        drawArc(color, 135f + i * 10.8f, 7.6f, false, Offset(padding, padding), dimension,
-                            style = Stroke(stroke, cap = StrokeCap.Round))
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (count.due > 0) "${count.percent}%" else "0%", color = White,
-                        style = FigureStyle.copy(fontSize = 31.sp, lineHeight = 34.sp))
-                    Label("COMPLETE")
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Label("$period checkpoints", Glacier)
+                Text(if (count.due > 0) "${count.percent}%" else "–", color = Ink,
+                    style = FigureStyle.copy(fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = (-3.6).sp))
+                Body(if (count.due > 0) "${count.completed} of ${count.due} complete" else "No checkpoints due", color = Slate)
+                if (streak > 0) Label("$streak-day streak", Glacier)
             }
-            Column(Modifier.padding(start = 17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("${count.completed} of ${count.due}", color = White, style = MaterialTheme.typography.titleLarge)
-                Body("Checkpoints completed")
-                Label("${if (end < start) 0 else data.streak(end)} DAY STREAK", Lime)
+            Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val rim = 9.dp.toPx()
+                    val padding = rim / 2
+                    val dimension = Size(size.width - rim, size.height - rim)
+                    drawCircle(White.copy(alpha = .64f), radius = size.width * .36f)
+                    drawArc(White, 128f, 284f, false, Offset(padding, padding), dimension, style = Stroke(rim, cap = StrokeCap.Round))
+                    if (share > 0f) drawArc(Brush.sweepGradient(listOf(Glacier, Violet, Color(0xFF9CCBF4), Glacier)),
+                        128f, 284f * share, false, Offset(padding, padding), dimension,
+                        style = Stroke(rim, cap = StrokeCap.Round))
+                    drawCircle(Glacier.copy(alpha = .15f), radius = size.width * .32f, style = Stroke(1.dp.toPx()))
+                }
+                Glyph("growth", Glacier, Modifier.size(37.dp))
             }
         }
         if (categories.isNotEmpty()) {
             Hairline()
-            Label("COMPLETIONS BY CATEGORY")
+            Label("By category")
             Row(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 categories.forEachIndexed { i, (_, done) ->
                     Spacer(Modifier.weight(done.toFloat()).fillMaxHeight().background(chartColor(i)))
@@ -135,7 +142,7 @@ internal fun ProgressSummary(data: Archive, start: LocalDate, end: LocalDate, pe
             categories.forEachIndexed { index, pair ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).background(chartColor(index), CircleShape))
-                    Body(pair.first, Modifier.weight(1f).padding(start = 8.dp), White)
+                    Body(pair.first, Modifier.weight(1f).padding(start = 8.dp), Ink)
                     Label(pair.second.toString())
                 }
             }
@@ -143,32 +150,36 @@ internal fun ProgressSummary(data: Archive, start: LocalDate, end: LocalDate, pe
     }
 }
 
-private fun chartColor(index: Int) = listOf(Lime, Lavender, Rose, Moss, Color(0xFFE5CD87))[index % 5]
+private fun chartColor(index: Int) = listOf(Glacier, Lavender, Rose, Iris, Color(0xFFE5CD87))[index % 5]
 
 @Composable
 private fun ActivityBars(data: Archive, date: LocalDate) {
     val week = Horizon.WEEK.starts(date)
     val days = List(7) { week.plusDays(it.toLong()) }
     val values = days.map { if (it <= date) data.attendance(it) else Attendance(0, 0) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Raised).padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Section("This week")
-        Canvas(Modifier.fillMaxWidth().height(66.dp).semantics {
+        Canvas(Modifier.fillMaxWidth().height(78.dp).semantics {
             contentDescription = days.zip(values).joinToString { (day, value) -> "${day.short()}: ${value.completed} of ${value.due}" }
         }) {
             val width = size.width / 7
+            repeat(3) { index ->
+                val y = size.height * (index + 1) / 3
+                drawLine(Rule, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            }
             values.forEachIndexed { i, value ->
                 val middle = (i + .5f) * width
-                val bar = width * .32f
-                drawRoundRect(Rule, Offset(middle - bar / 2, 0f), Size(bar, size.height), CornerRadius(5.dp.toPx()))
-                val height = size.height * value.share
-                if (height > 0) drawRoundRect(if (days[i] == date) Lavender else Lime,
+                val bar = width * .29f
+                val height = (size.height - 5.dp.toPx()) * value.share
+                if (height > 0) drawRoundRect(
+                    Brush.verticalGradient(listOf(if (days[i] == date) Violet else Glacier, Color(0xFFB8C7F1))),
                     Offset(middle - bar / 2, size.height - height), Size(bar, height), CornerRadius(5.dp.toPx()))
+                else drawCircle(if (days[i] == date) Glacier else Rule, 2.8.dp.toPx(), Offset(middle, size.height - 3.dp.toPx()))
             }
         }
         Row(Modifier.fillMaxWidth()) {
             days.forEach { day -> Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Label(day.dayOfWeek.name.take(1), if (day == date) Lavender else Muted)
+                Label(day.dayOfWeek.name.take(1), if (day == date) Glacier else Slate)
             } }
         }
     }
@@ -177,17 +188,17 @@ private fun ActivityBars(data: Archive, date: LocalDate) {
 @Composable
 internal fun GoalRow(goal: Goal, data: Archive, date: LocalDate, edit: (() -> Unit)? = null) {
     val activity = remember(data, goal, date) { data.attendance(goal.starts, minOf(goal.ends, date), goal.id) }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Raised)
-        .then(if (edit != null) Modifier.clickable(role = Role.Button, onClick = edit) else Modifier).padding(13.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(21.dp)).background(White).border(1.dp, Rule, RoundedCornerShape(21.dp))
+        .then(if (edit != null) Modifier.tactileClick(onClick = edit) else Modifier).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        ProgressRing(activity.share, Modifier.size(40.dp), 3f, if (goal.achieved != null) Lavender else Lime)
+        ProgressRing(activity.share, Modifier.size(40.dp), 3f, if (goal.achieved != null) Iris else Glacier)
         Column(Modifier.weight(1f).padding(horizontal = 11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(goal.title, color = White, style = MaterialTheme.typography.titleMedium)
-            Body("${goal.category} · ${goal.horizon.label} · ${activity.completed}/${activity.due}", color = Muted)
-            if (goal.outcome.isNotBlank()) Body(goal.outcome, color = White)
-            if (goal.achieved != null) Label("ACHIEVED ${goal.achieved.short().caps()}", Lavender)
+            Text(goal.title, color = Ink, style = MaterialTheme.typography.titleMedium)
+            Body("${goal.category} · ${goal.horizon.label} · ${activity.completed}/${activity.due}", color = Slate)
+            if (goal.outcome.isNotBlank()) Body(goal.outcome, color = Ink)
+            if (goal.achieved != null) Label("Achieved ${goal.achieved.short()}", Iris)
         }
-        if (edit != null) Glyph("next", Muted, Modifier.size(17.dp))
+        if (edit != null) Glyph("next", Slate, Modifier.size(17.dp))
     }
 }
 
@@ -222,17 +233,17 @@ private fun GoalEditor(goal: Goal?, checkpoints: List<Checkpoint>, today: LocalD
             Action("Choose period date", {
                 DatePickerDialog(context, { _, year, month, day -> date = LocalDate.of(year, month + 1, day).toString() },
                     anchor.year, anchor.monthValue - 1, anchor.dayOfMonth).show()
-            }, background = Lift, foreground = White)
+            }, background = Lift, foreground = Ink)
         }
-        Label("${start.full()} – ${end.full()}", Moss)
+        Label("${start.full()} – ${end.full()}", Iris)
         Section("Daily checkpoints")
         drafts.forEachIndexed { i, draft ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Field(draft.title, { drafts[i] = draft.copy(title = it) }, "Checkpoint ${i + 1}", Modifier.weight(1f), max = 100)
-                IconAction("close", "Remove checkpoint ${i + 1}", Muted) { drafts.removeAt(i) }
+                IconAction("close", "Remove checkpoint ${i + 1}", Slate) { drafts.removeAt(i) }
             }
         }
-        if (drafts.size < 24) Action("+ Add checkpoint", { drafts.add(CheckDraft(null, "")) }, background = Lift, foreground = White)
+        if (drafts.size < 24) Action("+ Add checkpoint", { drafts.add(CheckDraft(null, "")) }, background = Lift, foreground = Ink)
         Field(outcome, { outcome = it }, "Outcome or milestone note", lines = 2, max = 4000)
         val valid = title.isNotBlank() && category.isNotBlank() && !busy
         fun save(achieve: Boolean) {
@@ -249,7 +260,7 @@ private fun GoalEditor(goal: Goal?, checkpoints: List<Checkpoint>, today: LocalD
         }
         if (goal != null && goal.retired == null) Action("Retire goal", {
             model.perform { model.store.retireGoal(goal.id, today); close() }
-        }, enabled = !busy, background = Lift, foreground = Rose)
+        }, enabled = !busy, background = Lift, foreground = Danger)
     }
 }
 
@@ -257,12 +268,12 @@ private fun GoalEditor(goal: Goal?, checkpoints: List<Checkpoint>, today: LocalD
 internal fun FormDialog(title: String, close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().padding(18.dp).imePadding(), contentAlignment = Alignment.Center) {
-            Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(21.dp), color = Raised) {
+            Surface(Modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(29.dp), color = Snow) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Section(title, Modifier.weight(1f))
-                        IconAction("close", "Close dialog", Muted, close)
+                        IconAction("close", "Close dialog", Slate, close)
                     }
                     body()
                 }

@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -60,18 +62,25 @@ internal fun ArchiveScreen(
     Page {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Heading("Archive")
-            Label("${yearly.size} / ${Year.of(month.year).length()} STAMPS", Moss)
+            Label("${yearly.size} of ${Year.of(month.year).length()} stamps", Iris)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("Month", "Year", "Favorites").forEach { kind -> ToggleChip(kind, tab == kind, { tab = kind }) }
         }
         when (tab) {
             "Month" -> {
-                ArchiveBanner(month, memories, photos, open, { shift(-1) }, { shift(1) })
-                MonthCalendar(data, month, photos, today, open)
+                PeriodArtwork(month) { shown ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(31.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF4E5186), CollectionInk)))
+                        .border(1.dp, Color(0xFF65689F), RoundedCornerShape(31.dp))) {
+                        ArchiveBanner(shown, data.month(shown).filter { it.photo != null }, photos, open,
+                            { shift(-1) }, { shift(1) })
+                        MonthCalendar(data, shown, photos, today, open, album = true)
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Label("${memories.size} OF ${month.lengthOfMonth()} STAMPS", Moss)
-                    Action("Monthly report", { report(month) }, background = Lift, foreground = White)
+                    Label("${memories.size} of ${month.lengthOfMonth()} saved", Iris)
+                    Action("Monthly report", { report(month) }, background = White)
                 }
                 if (memories.isEmpty()) Body("Tap a date to save a stamp or fill in a missed day.")
             }
@@ -84,7 +93,7 @@ internal fun ArchiveScreen(
                 Body("Choose a month to open its daily stamps.")
             }
             else -> {
-                MonthControls(month.year.toString(), "STANDOUT DAYS", { shift(-1) }, { shift(1) })
+                MonthControls(month.year.toString(), "Standout days", { shift(-1) }, { shift(1) })
                 StampGallery(yearly.filter(Day::favorite), photos, open, "Mark a stamp as a standout day to find it here.")
             }
         }
@@ -100,42 +109,48 @@ private fun ArchiveBanner(
     previous: () -> Unit,
     next: () -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(207.dp).clip(RoundedCornerShape(16.dp)).background(Raised)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(213.dp)
         .pointerInput(month) {
             var travel = 0f
             detectHorizontalDragGestures(onDragStart = { travel = 0f }, onDragEnd = {
                 if (abs(travel) > 45.dp.toPx()) if (travel > 0) previous() else next()
             }) { change, amount -> change.consume(); travel += amount }
         }) {
-        GridBackdrop(Modifier.fillMaxSize(), Rule.copy(alpha = .52f))
-        val stampWidth = (maxWidth * .265f).coerceAtMost(125.dp)
+        GridBackdrop(Modifier.fillMaxSize(), White.copy(alpha = .08f))
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width * .68f, size.height * .32f)
+            for (ring in 1..3) drawCircle(White.copy(alpha = .10f),
+                22.dp.toPx() + ring * size.width / 8, center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        }
+        val stampWidth = (maxWidth * .31f).coerceAtMost(144.dp)
         val ordered = memories.takeLast(4).reversed()
-        val emptyArts = listOf(R.drawable.cover_ocean, R.drawable.cover_aurora, R.drawable.cover_ocean)
-        val count = if (ordered.isEmpty()) 3 else ordered.size
+        val emptyArts = listOf(R.drawable.volume_horizon, R.drawable.print_alpine)
+        val count = if (ordered.isEmpty()) 2 else ordered.size
         val step = minOf(stampWidth * .68f, (maxWidth - stampWidth - 24.dp) / maxOf(1, count - 1))
-        val start = (maxWidth - stampWidth - step * (count - 1)) / 2
+        val start = (maxWidth - stampWidth - step * (count - 1)) * .55f
         repeat(count) { index ->
             val day = ordered.getOrNull(index)
             val offset = start + step * (count - index - 1)
-            StampFrame(Modifier.offset(x = offset, y = (22 + index * 27).dp).size(stampWidth, stampWidth * .9f)
-                .graphicsLayer { rotationZ = if (index % 2 == 0) -11f + index * 2 else 9f; alpha = if (day == null) .62f else 1f }
-                .then(if (day == null) Modifier else Modifier.clickable { open(day.date) })) {
+            StampFrame(Modifier.offset(x = offset, y = (13 + index * 21).dp).size(stampWidth, stampWidth * .85f)
+                .graphicsLayer { rotationZ = if (index % 2 == 0) 12f else -12f; alpha = if (day == null) .78f else 1f }
+                .shadow(9.dp, RoundedCornerShape(3.dp))
+                .then(if (day == null) Modifier else Modifier.tactileClick { open(day.date) })) {
                 val photo = day?.photo
                 if (photo == null) Image(painterResource(emptyArts[index]), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Photo(photos, photo, day.date.full(), Modifier.fillMaxSize(), small = true)
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(99.dp).background(
-            Brush.verticalGradient(listOf(Color.Transparent, Ink.copy(alpha = .91f)))))
+            Brush.verticalGradient(listOf(Color.Transparent, CollectionInk.copy(alpha = .83f)))))
         Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 9.dp, end = 10.dp, bottom = 7.dp),
             verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 4.dp)) {
+                Label(month.year.toString(), CollectionSoft)
+                Section(month.title(), color = White)
+            }
             IconAction("prev", "Previous month", White, previous)
             IconAction("next", "Next month", White, next)
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(end = 5.dp, bottom = 5.dp), horizontalAlignment = Alignment.End) {
-                Label(month.year.toString(), Moss)
-                Heading(month.title())
-            }
         }
     }
 }
@@ -159,8 +174,8 @@ internal fun GridBackdrop(modifier: Modifier, color: Color) {
 internal fun MonthControls(title: String, subtitle: String?, prev: () -> Unit, next: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            subtitle?.let { Label(it, Moss) }
-            Section(title)
+            subtitle?.let { Label(it, Iris) }
+            Heading(title)
         }
         IconAction("prev", "Previous period", action = prev)
         IconAction("next", "Next period", action = next)
@@ -169,33 +184,44 @@ internal fun MonthControls(title: String, subtitle: String?, prev: () -> Unit, n
 
 @Composable
 internal fun MonthCalendar(
-    data: Archive, month: YearMonth, photos: PhotoLibrary, today: LocalDate, open: (LocalDate) -> Unit
+    data: Archive, month: YearMonth, photos: PhotoLibrary, today: LocalDate, open: (LocalDate) -> Unit,
+    album: Boolean = false
 ) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Raised)
-        .border(1.dp, Rule, RoundedCornerShape(12.dp)).padding(3.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    val text = if (album) White else Ink
+    val minor = if (album) CollectionSoft else Slate
+    val panel = if (album) Color.Transparent else White
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(panel).padding(horizontal = 11.dp)
+        .padding(top = 3.dp, bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             daysOfWeek.forEach { day ->
-                Box(Modifier.weight(1f).height(30.dp), contentAlignment = Alignment.Center) { Label(day) }
+                Box(Modifier.weight(1f).height(29.dp), contentAlignment = Alignment.Center) { Label(day, minor) }
             }
         }
         monthGrid(month).chunked(7).forEach { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 week.forEach { date ->
                     val day = date?.let(data::day)
-                    val canOpen = date != null
-                    val color = if (date == today) Moss else Rule.copy(alpha = .56f)
-                    Box(Modifier.weight(1f).aspectRatio(1f).padding(bottom = 2.dp)
-                        .border(1.dp, color, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp))
-                        .then(if (canOpen) Modifier.semantics {
+                    val current = date == today
+                    Box(Modifier.weight(1f).heightIn(min = 45.dp).aspectRatio(1.06f)
+                        .then(if (date != null) Modifier.semantics {
                             contentDescription = "${date.full()}${if (day?.photo != null) ", saved stamp" else ", empty stamp"}"
-                        }.clickable(role = Role.Button) { open(date) } else Modifier), contentAlignment = Alignment.Center) {
+                        }.tactileClick { open(date) } else Modifier), contentAlignment = Alignment.Center) {
                         val photo = day?.photo
                         if (date != null && photo != null) {
-                            StampFrame(sharedStamp(date).fillMaxSize().padding(2.dp)) {
+                            StampFrame(Modifier.sharedStamp(date).fillMaxSize().padding(3.dp), color = White) {
                                 Photo(photos, photo, null, Modifier.fillMaxSize(), small = true)
                             }
-                            if (day.favorite) Glyph("star", Lime, Modifier.align(Alignment.TopEnd).padding(3.dp).size(10.dp))
-                        } else if (date != null) Label(date.dayOfMonth.toString(), if (date == today) Lime else Muted)
+                            Box(Modifier.align(Alignment.BottomEnd).padding(2.dp).clip(CircleShape)
+                                .background(if (day.favorite) Apricot else White).padding(horizontal = 3.dp)) {
+                                Label(date.dayOfMonth.toString(), Ink)
+                            }
+                        } else if (date != null) {
+                            Box(Modifier.size(31.dp).clip(CircleShape).background(
+                                if (current) if (album) Apricot else Lavender else Color.Transparent),
+                                contentAlignment = Alignment.Center) {
+                                Label(date.dayOfMonth.toString(), if (current) Ink else text)
+                            }
+                        }
                     }
                 }
             }
@@ -212,7 +238,7 @@ internal fun YearField(data: Archive, photos: PhotoLibrary, year: Int, open: (Ye
     val thumbnails by produceState(emptyMap<String, android.graphics.Bitmap>(), IDs) {
         value = photos.yearThumbnails(IDs)
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Raised).padding(15.dp),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(CollectionInk).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1.12f).semantics { contentDescription = "All $length days of $year" }) {
             val columns = 19
@@ -222,7 +248,7 @@ internal fun YearField(data: Archive, photos: PhotoLibrary, year: Int, open: (Ye
             days.forEachIndexed { index, day ->
                 val center = Offset((index % columns + .5f) * dx, (index / columns + .5f) * dy)
                 val photo = day?.photo
-                if (photo == null) drawCircle(Rule, radius = minOf(dx, dy) * .13f, center = center)
+                if (photo == null) drawCircle(CollectionSoft.copy(alpha = .38f), radius = minOf(dx, dy) * .13f, center = center)
                 else {
                     val half = minOf(dx, dy) * .35f
                     val left = center.x - half
@@ -241,7 +267,7 @@ internal fun YearField(data: Archive, photos: PhotoLibrary, year: Int, open: (Ye
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 line.forEach { number ->
                     val month = YearMonth.of(year, number)
-                    Action(month.title().take(3), { open(month) }, Modifier.weight(1f), background = Lift, foreground = White)
+                    Action(month.title().take(3), { open(month) }, Modifier.weight(1f), background = White, foreground = Ink)
                 }
             }
         }
@@ -257,10 +283,10 @@ internal fun StampGallery(entries: List<Day>, photos: PhotoLibrary, open: (Local
             line.forEach { day ->
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(7.dp)).clickable(role = Role.Button) { open(day.date) },
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StampFrame(sharedStamp(day.date).fillMaxWidth().aspectRatio(1.08f)) {
+                    StampFrame(Modifier.sharedStamp(day.date).fillMaxWidth().aspectRatio(1.08f)) {
                         Photo(photos, checkNotNull(day.photo), day.date.full(), Modifier.fillMaxSize(), small = true)
                     }
-                    Label(day.date.short(), Moss)
+                    Label(day.date.short(), Iris)
                 }
             }
             repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }

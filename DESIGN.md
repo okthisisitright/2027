@@ -1,15 +1,19 @@
 # 2027 design system
 
-2027 is a private daily ritual and a physical-feeling archive. Today prioritizes the date, one stamp, a mood, then recurring checkpoints and reflection. Archive moves into a denser dark collection view. Glass mood stones, café tickets and paper chapters give the other sections their own material.
+2027 is a private daily ritual and photo archive. The date and a single print carry Today. A dark indigo spread holds the Archive calendar and photographed stamps. Rewards use warm paper and café photography. The Yearbook uses a bound cover and stacked chapter sheets.
 
-## Foundations
+## Color and typography
 
-Pine-black #101715, raised ink #19231F, green-gray line #34443B, ivory #F1F4E8, muted sage #A4B4A9, lime #D4F578, soft lavender #C8C6FB, mint #DEEDD7 and rose #F3BBD0. The archive and data use ink. The report and retrospective contain tactile paper. One bright action color at a time.
+Snow #F8F9FF and pale periwinkle #E4E8FA form the shell. Navy #232749 anchors type, deep indigo #414DA1 marks primary actions, and slate #555E7C supplies secondary text. Glass, postcard paper, and small areas of apricot and rose give the material surfaces their own color. The Archive uses indigo #262749 and pale type within the collection.
 
-Manrope supplies the primary sans. Strong display weights and tight tracking distinguish dates and headings. A small monospaced face is reserved for serial/date metadata. Body text uses a comfortable line height. Important metrics use tabular figures. Layout follows a 4 dp rhythm, 20–24 dp gutters, 48 dp control targets and shallow depth. Hairlines establish order where content needs structure.
+Plus Jakarta Sans is bundled in four weights. Use 44/49 sp for page titles, 23/29 sp for section titles, and 14/22 sp for reading text. Use the large numeral scale and tabular figures for counts. Month names and action labels use sentence case. Preserve 48 dp targets for primary controls and use an asymmetric split when an object shares space with copy.
 
-## Interaction
+## Identity
 
-Keep the stamp frame identifiable across calendar and detail. Use a brief spring for placement and a small press response. One mood stone drops into the month’s jar after a user action. The ticket reveal follows the transaction. Motion-disabled mode uses immediate placement and the same textual and color feedback. Keep animation away from the navigation essentials.
+The folded archive emblem uses an icy gradient, a four-point light cut, and a visible fold. The numeral wordmark uses custom paths with a small offset between numeral widths. The adaptive launcher icon uses foreground and background layers and includes an Android themed monochrome variant. Navigation uses the same round strokes across the sunrise, prints, growth path, ticket, and bound pages.
 
-The zero-to-design workflow was adapted to native Compose previews and screenshots. The brief and ten attachments supply product definition and references. Interface Design guides surface hierarchy and component rhythm. Design Motion Principles and UI Animation guide timing, interruption and spatial continuity. Typography Audit applies to bundled faces, hierarchy, rhythm and rendered legibility.
+## Motion
+
+Presses use a short spring and keep the surrounding layout fixed. Tabs move a shared selection indicator. Adjacent periods travel in browsing order, and detail routes lift into place. A selected photo settles into its perforated print, and the saved print contracts before leaving the editor. Returning stamps share the destination frame. The mood vessel clips a falling stone inside its shoulders, and a second glass layer puts highlights in front. A voucher moves and rotates after redemption. Android animation settings and the in-app reduced-motion setting preserve the same final states without spatial movement.
+
+The [visual audit and reference map](docs/VISUAL-REFINEMENT.md) records how the three refinement references influenced the released screens. Their compositions, materials, spacing, and movement informed the design.

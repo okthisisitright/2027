@@ -1,6 +1,6 @@
 # 2027
 
-2027 is a private Android archive for daily photo stamps, mood jars, goals, and reflections. Your device holds the archive, images, reward ledger, and pending Relis transfers.
+2027 is a private Android archive for daily photo stamps, mood jars, goals, and reflections. Your device holds the archive, images, reward ledger, and pending Relis transfers. [Download the Android APK](https://github.com/okthisisitright/2027/releases).
 
 ## Build
 
@@ -29,6 +29,7 @@ SQLite keeps the archive, credit ledger and outbox in the app sandbox. A stamp s
 
 - [Reference coverage](docs/REFERENCE-COVERAGE.md)
 - [Design system](DESIGN.md)
+- [Visual refinement and new references](docs/VISUAL-REFINEMENT.md)
 - [Artwork and licenses](docs/ASSETS.md)
 - [Relis integration contract](docs/NEXUS-BRIDGE.md)
 - [Validation and screenshots](docs/VALIDATION.md)
