@@ -1,5 +1,9 @@
 # Validation
 
+For version 1.1, see the [visual refinement and current Android captures](VISUAL-REFINEMENT.md).
+
+## Version 1.0
+
 The APK built successfully with Android SDK 35 and the pinned Gradle and Kotlin versions. All four JVM tests passed and Android lint reported zero errors. The test suite covers leap-year calendars, period boundaries, checkpoint retirement, receipt matching, photo backfill and editing, persistence across database reopen, backup replacement, invalid backups, reward redemption, voucher consumption, and pending transfer deduplication. The APK declares no internet permission.
 
 Four instrumented tests passed on Android 9 (API 28) and Android 15 (API 35). Android 15 also passed the screenshot scenario through all five tabs, a mood edit, a saved stamp, a monthly report, the voucher view, and Yearbook. The gallery uses fictional sample entries generated on the test device. Empty Today comes from the first comparison build because the final first-launch capture caught the loading screen.

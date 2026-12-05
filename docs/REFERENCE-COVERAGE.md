@@ -14,3 +14,5 @@ These are the ten attachments in the brief, in order. The repository began empty
 | 08 | Personal rewards on a café-table collage | Reward shop and vouchers | Warm photography, strong pink lettering, real-world treats, compact costs and a ticket hierarchy. Use original café imagery. |
 | 09 | Streak and daily-goal week strip | Today checkpoints and Growth | Compact day strip, completed/partial/current states and a short streak metric. Use rings in a quiet primary color. |
 | 10 | Lavender session view and token pile | Mood jar capture | Oversized count, tactile packing and a direct entry action. Preserve the drop and settle feeling. |
+
+The [version 1.1 visual refinement](VISUAL-REFINEMENT.md) maps the three later references and includes the before-and-after gallery.

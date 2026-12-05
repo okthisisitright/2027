@@ -13,6 +13,8 @@ Use JDK 17 or newer, Android SDK 35, and the bundled Gradle wrapper. Install on 
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. Use your own stable signing key for a long-term release. Keep the package name and signing key consistent between releases so Android can update the app in place.
 
+The 1.0 and 1.1 APKs use different debug signing certificates. To move an existing 1.0 archive, use Settings → Export backup before removing 1.0, then install 1.1 and restore the ZIP in Settings.
+
 ## Daily use
 
 - **Today** opens the daily stamp, mood, recurring checkpoints and optional reflection.
