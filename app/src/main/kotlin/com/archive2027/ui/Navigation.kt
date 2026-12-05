@@ -4,17 +4,28 @@ import android.animation.ValueAnimator
 import androidx.compose.animation.*
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +40,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.archive2027.ArchiveViewModel
+import com.archive2027.R
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.delay
@@ -64,30 +76,29 @@ internal fun ArchiveRoot(model: ArchiveViewModel) {
     val reduced = data?.preferences?.reducedMotion == true || !ValueAnimator.areAnimatorsEnabled()
     CompositionLocalProvider(LocalReduced provides reduced) {
         Scaffold(
-            containerColor = Ink,
+            containerColor = Snow,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
-                Box(Modifier.fillMaxWidth().statusBarsPadding().background(Ink), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().background(Lift).statusBarsPadding(), contentAlignment = Alignment.Center) {
                     Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 14.dp).height(59.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (route in sections) {
-                            Box(Modifier.padding(start = 8.dp)) {
-                                Text("2027", color = White, fontFamily = Manrope, fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-1.25).sp, fontSize = 29.sp)
+                            Row(Modifier.padding(start = 7.dp).semantics { contentDescription = "2027" },
+                                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Image(painterResource(R.drawable.brand_mark), null, Modifier.size(31.dp))
+                                Image(painterResource(R.drawable.brand_wordmark), null, Modifier.size(65.dp, 23.dp))
                             }
-                            Spacer(Modifier.width(9.dp))
-                            Box(Modifier.size(5.dp).background(Lime, RoundedCornerShape(1.dp)))
                             Spacer(Modifier.weight(1f))
-                            if (data != null) IconAction("settings", "Settings", Muted) { nav.navigate("settings") }
+                            if (data != null) IconAction("settings", "Settings", Slate) { nav.navigate("settings") }
                         } else {
                             IconAction("back", "Back") { nav.popBackStack() }
                             Spacer(Modifier.width(1.dp))
                             Label(when {
-                                route.startsWith("stamp/") -> "DAILY STAMP"
-                                route.startsWith("jar/") -> "MOOD JAR"
-                                route.startsWith("report/") -> "MONTHLY REPORT"
-                                else -> "SETTINGS"
-                            }, White)
+                                route.startsWith("stamp/") -> "Daily stamp"
+                                route.startsWith("jar/") -> "Mood jar"
+                                route.startsWith("report/") -> "Monthly report"
+                                else -> "Settings"
+                            }, Ink)
                         }
                     }
                 }
@@ -97,7 +108,7 @@ internal fun ArchiveRoot(model: ArchiveViewModel) {
         ) { inner ->
             if (data == null) {
                 Box(Modifier.fillMaxSize().padding(inner), contentAlignment = Alignment.Center) {
-                    if (loading) CircularProgressIndicator(Modifier.size(24.dp), color = Lime, strokeWidth = 2.dp)
+                    if (loading) CircularProgressIndicator(Modifier.size(24.dp), color = Glacier, strokeWidth = 2.dp)
                     else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Body("The archive couldn’t open.")
                         Action("Try again", { model.reload() })
@@ -109,15 +120,27 @@ internal fun ArchiveRoot(model: ArchiveViewModel) {
                     val shared = this
                     NavHost(nav, "today",
                         enterTransition = {
-                            if (reduced) EnterTransition.None
-                            else fadeIn(tween(145)) + slideInHorizontally(tween(265, easing = curve)) { it / 13 }
+                            val next = sections.keys.indexOf(targetState.destination.route)
+                            val previous = sections.keys.indexOf(initialState.destination.route)
+                            when {
+                                reduced -> EnterTransition.None
+                                next >= 0 && previous >= 0 -> fadeIn(tween(200, 35)) +
+                                    slideInHorizontally(spring(dampingRatio = .89f, stiffness = 410f)) { if (next > previous) it / 12 else -it / 12 }
+                                else -> fadeIn(tween(210)) + slideInVertically(spring(dampingRatio = .90f, stiffness = 380f)) { it / 10 }
+                            }
                         },
-                        exitTransition = { if (reduced) ExitTransition.None else fadeOut(tween(140)) },
+                        exitTransition = {
+                            if (reduced) ExitTransition.None
+                            else fadeOut(tween(150, easing = curve)) + scaleOut(tween(220, easing = curve), targetScale = .985f)
+                        },
                         popEnterTransition = {
                             if (reduced) EnterTransition.None
-                            else fadeIn(tween(145)) + slideInHorizontally(tween(235, easing = curve)) { -it / 22 }
+                            else fadeIn(tween(160, 35)) + scaleIn(tween(270, easing = curve), initialScale = .98f)
                         },
-                        popExitTransition = { if (reduced) ExitTransition.None else fadeOut(tween(140)) }
+                        popExitTransition = {
+                            if (reduced) ExitTransition.None
+                            else fadeOut(tween(155)) + slideOutVertically(tween(230, easing = curve)) { it / 12 }
+                        }
                     ) {
                         composable("today") {
                             CompositionLocalProvider(LocalShared provides shared, LocalEntry provides this) {
@@ -178,25 +201,36 @@ private fun NavController.section(route: String) {
 
 @Composable
 private fun NavigationBar(current: String, nav: NavController) {
-    Surface(color = Ink, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Hairline()
-            Row(Modifier.widthIn(max = 680.dp).fillMaxWidth().heightIn(min = 66.dp).padding(horizontal = 7.dp, vertical = 5.dp)
-                .selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+    val reduced = LocalReduced.current
+    val active = sections.keys.indexOf(current).coerceAtLeast(0)
+    Box(Modifier.fillMaxWidth().background(Snow).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier.widthIn(max = 610.dp).fillMaxWidth().height(66.dp)
+                .shadow(9.dp, CircleShape, ambientColor = Color(0x30334591), spotColor = Color(0x33334591))
+                .clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(White, Color(0xFFF0F2FE))))
+                .border(1.dp, White, CircleShape)
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+        ) {
+            val cell = maxWidth / sections.size
+            val indicator by animateDpAsState(cell * active,
+                if (reduced) snap() else spring(dampingRatio = .82f, stiffness = 450f), label = "selected tab")
+            Box(Modifier.offset(x = indicator).width(cell).fillMaxHeight().padding(horizontal = 2.dp)
+                .clip(CircleShape).background(Brush.linearGradient(listOf(Mint, Lavender))))
+            Row(Modifier.fillMaxSize().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 sections.forEach { (key, title) ->
                     val selected = key == current
                     Column(
-                        Modifier.weight(1f).heightIn(min = 55.dp).clip(RoundedCornerShape(14.dp))
-                            .selectable(selected, role = Role.Tab) { nav.section(key) },
+                        Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                            .selectable(selected, role = Role.Tab) { if (!selected) nav.section(key) },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
-                        Box(Modifier.width(41.dp).height(28.dp).clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) Lift else Ink), contentAlignment = Alignment.Center) {
-                            Glyph(key, if (selected) Lime else Muted, Modifier.size(19.dp))
-                        }
-                        Text(title, color = if (selected) Lime else Muted, fontFamily = Manrope,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold, fontSize = 10.sp)
+                        Glyph(key, if (selected) Glacier else Slate, Modifier.size(23.dp))
+                        Text(title, color = if (selected) Ink else Slate, fontFamily = Jakarta,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, fontSize = 10.sp,
+                            maxLines = 1)
                     }
                 }
             }

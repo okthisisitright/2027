@@ -12,15 +12,15 @@ class NavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun opensArchiveGrowthRewardsAndYearbookFromToday() {
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("DAILY STAMP").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("DAILY STAMP").assertExists()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Daily stamp").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Daily stamp").assertExists()
         go("Archive", "Favorites")
         go("Growth", "+ New goal")
-        go("Rewards", "AVAILABLE BALANCE")
-        go("Yearbook", "ANNUAL RETROSPECTIVE")
+        go("Rewards", "Available balance")
+        go("Yearbook", "Annual retrospective")
         compose.onNodeWithText("Collection").performClick()
         compose.onNodeWithText("Browse the archive").assertExists()
-        go("Today", "DAILY STAMP")
+        go("Today", "Daily stamp")
     }
 
     private fun go(tab: String, landmark: String) {

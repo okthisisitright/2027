@@ -7,6 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,7 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -35,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,64 +71,33 @@ internal fun TodayScreen(
     val vibrate = rememberMotionSignal()
     val busy by model.saving.collectAsStateWithLifecycle()
     Page {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Label(date.format(DateTimeFormatter.ofPattern("EEEE · uuuu", Locale.getDefault())).caps(), Moss)
-                Label("DAY ${date.dayOfYear} / ${date.lengthOfYear()}", Muted)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Label(date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())), Glacier)
+                Label("Day ${date.dayOfYear} of ${date.lengthOfYear()}")
             }
             Heading(date.format(DateTimeFormatter.ofPattern("MMMM d", Locale.getDefault())))
-            DayTicks(date.dayOfYear.toFloat() / date.lengthOfYear())
-        }
-        Box(Modifier.fillMaxWidth().aspectRatio(1.63f).clip(RoundedCornerShape(20.dp)).background(Raised)
-            .clickable(role = Role.Button) { vibrate(); openStamp(date) }) {
-            if (day.photo != null) {
-                Photo(model.photos, day.photo, "Today’s saved photograph", sharedStamp(date).fillMaxSize())
-            } else {
-                Image(painterResource(R.drawable.cover_aurora), null, Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop, alignment = Alignment.Center)
-            }
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-                Ink.copy(alpha = .55f), Color.Transparent, Ink.copy(alpha = .93f)))))
-            Canvas(Modifier.fillMaxSize().padding(12.dp)) {
-                val c = White.copy(alpha = .32f)
-                val l = 13.dp.toPx()
-                listOf(Offset(0f, 0f), Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height))
-                    .forEach { p ->
-                        drawLine(c, p, p + Offset(if (p.x == 0f) l else -l, 0f), 1.dp.toPx())
-                        drawLine(c, p, p + Offset(0f, if (p.y == 0f) l else -l), 1.dp.toPx())
-                    }
-            }
-            Label("DAILY STAMP", White, Modifier.align(Alignment.TopStart).padding(18.dp))
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(17.dp),
-                verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text(if (day.photo == null) "One day, one frame." else day.caption.ifBlank { "Today’s stamp" },
-                        color = White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge, maxLines = 2)
-                    Text(if (day.photo == null) "Add a photo to keep today." else "View or edit this memory",
-                        color = White.copy(alpha = .86f), style = MaterialTheme.typography.bodySmall)
-                }
-                Box(Modifier.size(43.dp).clip(CircleShape).background(Lime), contentAlignment = Alignment.Center) {
-                    Glyph(if (day.photo == null) "plus" else "next", Ink)
-                }
-            }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Section("Mood")
-                Text(month.title(), color = Moss, style = MaterialTheme.typography.bodySmall)
-            }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Mint)
-                .clickable(role = Role.Button) { openJar(month) }.padding(start = 15.dp, top = 7.dp, bottom = 7.dp, end = 11.dp),
+        DailyPrint(day, model, onOpen = { vibrate(); openStamp(date) })
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 94.dp).tactileClick { vibrate(); openJar(month) }
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(White, Mint, Lavender)))
+                .border(1.dp, White, RoundedCornerShape(28.dp))
+                .padding(start = 17.dp, top = 8.dp, bottom = 8.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(day.mood?.label ?: "How did today feel?", color = Ink, style = MaterialTheme.typography.titleMedium)
-                    Body(if (day.mood == null) "Add a stone to your jar" else "View or update your mood", color = PaperMuted)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Section(day.mood?.label ?: "How did today feel?")
+                    Body(if (day.mood == null) "Log your mood" else "View or update your mood")
                 }
-                if (day.mood == null) Image(painterResource(R.drawable.mood_jar), null, Modifier.size(58.dp))
-                else Stone(day.mood, Modifier.size(46.dp))
-                Spacer(Modifier.width(12.dp))
-                Glyph("next", Ink, Modifier.size(17.dp))
+                Box(Modifier.size(88.dp, 75.dp), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.jar_crystal), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    day.mood?.let { Stone(it, Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).size(19.dp)) }
+                }
+                Glyph("next", Glacier, Modifier.size(17.dp))
             }
             WeekStrip(archive, date, showMood = true) { selected ->
                 if (selected <= date) openStamp(selected)
@@ -129,20 +107,24 @@ internal fun TodayScreen(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Section("Checkpoints")
-                if (check.due == 0) Action("Set a goal", openGrowth, background = Lift, foreground = White)
-                else Label("${check.completed} / ${check.due}", Lime)
+                if (check.due == 0) Action("Set a goal", openGrowth, background = White)
+                else Label("${check.completed} of ${check.due} done", Glacier)
             }
             if (check.due == 0) {
-                Body("Create a goal with a daily checkpoint to start tracking your progress.")
+                Body("Add a recurring checkpoint to a goal to see it here.")
             } else {
-                archive.checkpoints(date).forEach { checkpoint ->
-                    CheckpointRow(checkpoint, Completion(checkpoint.id, date) in archive.completions, !busy) {
-                        vibrate()
-                        model.perform { model.store.toggle(checkpoint.id, date) }
+                Column(Modifier.clip(RoundedCornerShape(22.dp)).background(White)) {
+                    archive.checkpoints(date).forEachIndexed { index, checkpoint ->
+                        if (index > 0) Hairline()
+                        CheckpointRow(checkpoint, Completion(checkpoint.id, date) in archive.completions, !busy) {
+                            vibrate()
+                            model.perform { model.store.toggle(checkpoint.id, date) }
+                        }
                     }
                 }
                 WeekStrip(archive, date, showMood = false) { if (it <= date) openStamp(it) }
-                Label("${archive.streak(date)} DAY COMPLETION STREAK", Moss)
+                val streak = archive.streak(date)
+                if (streak > 0) Label("$streak-day completion streak", Iris)
             }
         }
         DailyReflection(day, model)
@@ -150,13 +132,47 @@ internal fun TodayScreen(
 }
 
 @Composable
-private fun DayTicks(fraction: Float) {
-    Canvas(Modifier.fillMaxWidth().height(5.dp)) {
-        val segments = 38
-        val interval = size.width / segments
-        repeat(segments) { n ->
-            drawLine(if ((n + 1f) / segments <= fraction) Moss else Rule,
-                Offset(n * interval, size.height / 2), Offset((n + .65f) * interval, size.height / 2), 2.dp.toPx())
+private fun DailyPrint(day: Day, model: ArchiveViewModel, onOpen: () -> Unit) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().heightIn(min = 223.dp).tactileClick(onClick = onOpen)
+            .clip(RoundedCornerShape(33.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFFF5F5FF), Color(0xFFD9DDF9), Color(0xFFA9B7ED))))
+            .border(1.dp, White.copy(alpha = .78f), RoundedCornerShape(33.dp))
+    ) {
+        val printWidth = (maxWidth * .48f).coerceAtMost(220.dp)
+        Canvas(Modifier.matchParentSize()) {
+            val center = Offset(size.width * .73f, size.height * .46f)
+            listOf(.29f, .47f, .66f).forEach { radius ->
+                drawCircle(White.copy(alpha = .56f), size.width * radius, center, style = Stroke(1.dp.toPx()))
+            }
+            drawArc(White.copy(alpha = .35f), 20f, 135f, false,
+                topLeft = Offset(size.width * .42f, size.height * .12f),
+                size = Size(size.width * .57f, size.height * .89f), style = Stroke(12.dp.toPx()))
+        }
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 18.dp).width(printWidth).aspectRatio(.82f)) {
+            Box(Modifier.matchParentSize().graphicsLayer {
+                rotationZ = 7f
+                translationX = (-5).dp.toPx()
+                translationY = 3.dp.toPx()
+            }.shadow(9.dp, RoundedCornerShape(3.dp)).background(Color(0xFFB2BDEE), RoundedCornerShape(3.dp)))
+            StampFrame((if (day.photo == null) Modifier else Modifier.sharedStamp(day.date))
+                .fillMaxSize().graphicsLayer { rotationZ = -7f }.shadow(12.dp, RoundedCornerShape(4.dp)),
+                color = White, caption = day.date.short()) {
+                if (day.photo != null) Photo(model.photos, day.photo, "Today’s saved photograph", Modifier.fillMaxSize())
+                else Image(painterResource(R.drawable.print_alpine), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 18.dp, top = 21.dp, bottom = 21.dp)
+            .width((maxWidth - printWidth - 48.dp).coerceAtLeast(100.dp)), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Section("Daily stamp")
+            Text(day.caption.ifBlank { if (day.photo == null) "Save one photo from today." else "Today’s photograph" },
+                color = Slate, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.size(38.dp).background(Glacier, CircleShape), contentAlignment = Alignment.Center) {
+                    Glyph(if (day.photo == null) "plus" else "next", White, Modifier.size(18.dp))
+                }
+                Label(if (day.photo == null) "Add photo" else "Open", Glacier)
+            }
         }
     }
 }
@@ -171,20 +187,20 @@ internal fun WeekStrip(archive: Archive, today: LocalDate, showMood: Boolean, op
             val attendance = archive.attendance(date)
             val current = today == date
             val status = if (showMood) mood?.label ?: "No mood" else "${attendance.completed} of ${attendance.due} complete"
-            Column(Modifier.weight(1f).heightIn(min = 62.dp).clip(RoundedCornerShape(18.dp))
-                .background(if (current) Lift else Raised)
-                .border(1.dp, if (current) Moss else Rule, RoundedCornerShape(18.dp))
+            Column(Modifier.weight(1f).heightIn(min = 64.dp).clip(RoundedCornerShape(20.dp))
+                .background(if (current) Lift else Color.Transparent)
+                .border(1.dp, if (current) Color(0xFFCCD3F0) else Color.Transparent, RoundedCornerShape(20.dp))
                 .clickable(enabled = date <= today, role = Role.Button) { open(date) }
                 .semantics { contentDescription = "${date.full()}, $status" }.padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Label(date.dayOfWeek.name.take(1), if (current) Lime else Muted)
+                Label(date.dayOfWeek.name.take(1), if (current) Glacier else Slate)
                 Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                     if (showMood && mood != null) Stone(mood, Modifier.size(19.dp))
-                    else if (!showMood && attendance.complete) Glyph("check", Lime, Modifier.size(17.dp))
+                    else if (!showMood && attendance.complete) Glyph("check", Glacier, Modifier.size(17.dp))
                     else if (!showMood && attendance.completed > 0) ProgressRing(attendance.share, Modifier.size(16.dp), 1.5f)
                     else Box(Modifier.size(5.dp).background(Rule, CircleShape))
                 }
-                Label(date.dayOfMonth.toString(), if (current) Lime else Muted)
+                Label(date.dayOfMonth.toString(), if (current) Glacier else Slate)
             }
         }
     }
@@ -192,14 +208,22 @@ internal fun WeekStrip(archive: Archive, today: LocalDate, showMood: Boolean, op
 
 @Composable
 internal fun CheckpointRow(item: Checkpoint, complete: Boolean, enabled: Boolean, toggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 49.dp).clip(RoundedCornerShape(12.dp))
-        .background(Raised).toggleable(value = complete, enabled = enabled, role = Role.Checkbox) { toggle() }
-        .padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(if (complete) Lime else Lift)
-            .border(1.dp, if (complete) Lime else Rule, CircleShape), contentAlignment = Alignment.Center) {
-            if (complete) Glyph("check", Ink, Modifier.size(16.dp))
+    val reduced = LocalReduced.current
+    val tone by animateColorAsState(if (complete) Glacier else Lift, if (reduced) snap() else tween(190), label = "check color")
+    val mark by animateFloatAsState(if (complete) 1f else 0f,
+        if (reduced) snap() else spring(dampingRatio = .68f, stiffness = 520f), label = "check mark")
+    Row(Modifier.fillMaxWidth().heightIn(min = 55.dp)
+        .toggleable(value = complete, enabled = enabled, role = Role.Checkbox) { toggle() }
+        .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(27.dp).background(tone, CircleShape).border(1.dp, if (complete) Glacier else Rule, CircleShape),
+            contentAlignment = Alignment.Center) {
+            Glyph("check", White, Modifier.size(16.dp).graphicsLayer {
+                scaleX = mark
+                scaleY = mark
+                alpha = mark.coerceIn(0f, 1f)
+            })
         }
-        Text(item.title, Modifier.padding(start = 11.dp), color = White,
+        Text(item.title, Modifier.padding(start = 12.dp), color = Ink,
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -214,7 +238,7 @@ internal fun DailyReflection(day: Day, model: ArchiveViewModel) {
         if (input != day.reflection) Action("Save reflection", {
             model.perform { model.store.reflect(day.date, input); model.show("Reflection saved.") }
         }, enabled = !busy)
-        else if (day.reflection.isNotBlank()) Label("SAVED ON THIS DEVICE", Moss)
+        else if (day.reflection.isNotBlank()) Label("Saved", Iris)
     }
 }
 
@@ -230,6 +254,14 @@ internal fun StampScreen(day: Day, model: ArchiveViewModel, close: () -> Unit, o
     val reduced = LocalReduced.current
     val vibrate = rememberMotionSignal()
     val settle = remember { Animatable(1f) }
+    val imprint = remember { Animatable(0f) }
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(placed) {
+        if (placed) {
+            if (!reduced) imprint.animateTo(1f, tween(210, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            close()
+        }
+    }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val resolver = context.contentResolver
@@ -247,8 +279,8 @@ internal fun StampScreen(day: Day, model: ArchiveViewModel, close: () -> Unit, o
         } else try {
             selectedPreview = model.photos.preview(Uri.parse(selected))
             if (!reduced) {
-                settle.snapTo(.92f)
-                settle.animateTo(1f, spring(dampingRatio = .78f, stiffness = 440f))
+                settle.snapTo(0f)
+                settle.animateTo(1f, spring(dampingRatio = .81f, stiffness = 390f))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -261,21 +293,31 @@ internal fun StampScreen(day: Day, model: ArchiveViewModel, close: () -> Unit, o
     val hasPhoto = existing != null || selectedPreview != null
     Page {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Label(day.date.dayOfWeek.name, Moss)
+            Label(day.date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())), Iris)
             Heading(day.date.full())
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            StampFrame((if (day.photo == null) Modifier else sharedStamp(day.date))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
+            .background(Brush.linearGradient(listOf(Lift, Lavender, White))).padding(18.dp),
+            contentAlignment = Alignment.Center) {
+            StampFrame((if (day.photo == null) Modifier else Modifier.sharedStamp(day.date))
                 .widthIn(max = 360.dp).fillMaxWidth().aspectRatio(1.15f)
-                .graphicsLayer { scaleX = settle.value; scaleY = settle.value },
-                caption = "${day.date}   •   2027") {
+                .graphicsLayer {
+                    val scale = (.88f + settle.value * .12f) * (1f - imprint.value * .09f)
+                    scaleX = scale
+                    scaleY = scale
+                    rotationZ = if (reduced) 0f else -5f + settle.value * 3.5f + imprint.value * 2f
+                    translationY = if (reduced) 0f else ((1f - settle.value) * 26 - imprint.value * 18).dp.toPx()
+                }.shadow(12.dp, RoundedCornerShape(4.dp)),
+                color = Paper, caption = day.date.short()) {
                 val bitmap = selectedPreview
                 if (bitmap != null) Image(bitmap.asImageBitmap(), "Selected picture", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else if (existing != null) Photo(model.photos, existing, "Saved picture", Modifier.fillMaxSize())
-                else Box(Modifier.fillMaxSize().background(Ink).clickable { request.launch(arrayOf("image/*")) },
+                else Box(Modifier.fillMaxSize().background(
+                    Brush.linearGradient(listOf(Color(0xFFF0F2FD), Color(0xFFD5DBFA))))
+                    .clickable { request.launch(arrayOf("image/*")) },
                     contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Glyph("photo", Moss, Modifier.size(38.dp))
+                        Glyph("photo", Iris, Modifier.size(38.dp))
                         Body("A photo for this day")
                     }
                 }
@@ -283,27 +325,31 @@ internal fun StampScreen(day: Day, model: ArchiveViewModel, close: () -> Unit, o
         }
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
             Action(if (hasPhoto) "Replace photo" else "Choose photo", { request.launch(arrayOf("image/*")) },
-                enabled = !busy, background = Lift, foreground = White)
+                enabled = !busy, background = Lift, foreground = Ink)
             if (hasPhoto) Action("Remove", {
                 selected = null; selectedPreview = null; cleared = true; favorite = false
-            }, enabled = !busy, background = Raised, foreground = Rose)
+            }, enabled = !busy, background = Raised, foreground = Danger)
         }
         Field(caption, { caption = it }, "Stamp caption", lines = 2)
         if (hasPhoto) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Raised)
                 .toggleable(favorite, role = Role.Checkbox) { favorite = it }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Glyph("star", if (favorite) Lime else Muted)
-                Body(if (favorite) "Standout day" else "Mark as a standout day", Modifier.padding(start = 12.dp), White)
+                Glyph("star", if (favorite) Glacier else Slate)
+                Body(if (favorite) "Standout day" else "Mark as a standout day", Modifier.padding(start = 12.dp), Ink)
             }
         }
-        Action(if (cleared && day.photo != null) "Save removal" else "Save stamp", {
+        Action(when {
+            placed -> "Stamp saved"
+            cleared && day.photo != null -> "Save removal"
+            else -> "Save stamp"
+        }, {
             vibrate()
-            model.saveStamp(day.date, existing, selected?.let(Uri::parse), caption, favorite, close)
-        }, Modifier.fillMaxWidth(), enabled = !busy && (hasPhoto || day.photo != null) && (selected == null || selectedPreview != null))
+            model.saveStamp(day.date, existing, selected?.let(Uri::parse), caption, favorite) { placed = true }
+        }, Modifier.fillMaxWidth(), enabled = !busy && !placed && (hasPhoto || day.photo != null) && (selected == null || selectedPreview != null))
         Hairline()
         Action(if (day.mood == null) "Log mood" else "Mood · ${day.mood.label}",
-            { openMood(YearMonth.from(day.date)) }, background = Lift, foreground = White)
+            { openMood(YearMonth.from(day.date)) }, background = Lift, foreground = Ink)
         DailyReflection(day, model)
         StampCheckpoints(day.date, model)
     }
@@ -328,7 +374,7 @@ private fun StampCheckpoints(date: LocalDate, model: ArchiveViewModel) {
 }
 
 @Composable
-internal fun ProgressRing(fraction: Float, modifier: Modifier, width: Float = 5f, color: Color = Lime) {
+internal fun ProgressRing(fraction: Float, modifier: Modifier, width: Float = 5f, color: Color = Glacier) {
     Canvas(modifier) {
         val stroke = width.dp.toPx()
         val padding = stroke / 2

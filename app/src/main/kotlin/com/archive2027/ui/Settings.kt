@@ -70,7 +70,7 @@ internal fun SettingsScreen(preferences: Preferences, model: ArchiveViewModel, c
         if (reminder) Action("Reminder time · ${time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))}", {
             TimePickerDialog(context, { _, hour, minute -> reminderMinute = hour * 60 + minute },
                 time.hour, time.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
-        }, background = Lift, foreground = White)
+        }, background = Lift, foreground = Ink)
         Hairline()
         Section("Rewards")
         Field(name, { name = it }, "Currency name", max = 20)
@@ -88,9 +88,9 @@ internal fun SettingsScreen(preferences: Preferences, model: ArchiveViewModel, c
         Section("Backup")
         Body("A backup includes your photos and personal entries. Keep it somewhere private.")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Action("Export backup", { export.launch("2027-archive.zip") }, enabled = !busy, background = Lift, foreground = White)
+            Action("Export backup", { export.launch("2027-archive.zip") }, enabled = !busy, background = Lift, foreground = Ink)
             Action("Import backup", { import.launch(arrayOf("application/zip", "application/octet-stream")) },
-                enabled = !busy, background = Lift, foreground = White)
+                enabled = !busy, background = Lift, foreground = Ink)
         }
         Action("Save settings", {
             model.savePreferences(Preferences(name, reduced, reminder, reminderMinute,
@@ -111,7 +111,7 @@ internal fun SettingsScreen(preferences: Preferences, model: ArchiveViewModel, c
 private fun SettingSwitch(label: String, state: Boolean, set: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 49.dp).toggleable(state, role = Role.Switch, onValueChange = set),
         verticalAlignment = Alignment.CenterVertically) {
-        Body(label, Modifier.weight(1f), White)
+        Body(label, Modifier.weight(1f), Ink)
         Switch(state, onCheckedChange = null)
     }
 }

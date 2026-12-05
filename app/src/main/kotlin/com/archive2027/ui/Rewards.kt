@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,8 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -26,6 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,22 +56,21 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
     val vibrate = rememberMotionSignal()
     val credit = data.preferences.creditName
 
-    Page {
-        Box(Modifier.fillMaxWidth().height(187.dp).clip(RoundedCornerShape(19.dp)), contentAlignment = Alignment.BottomStart) {
-            Image(painterResource(R.drawable.reward_cafe), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Ink.copy(alpha = .86f)))))
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Heading("Rewards", color = Rose)
-                Body("Make room for something good.", color = White)
+    Page(tint = Color(0xFFF4E6EB)) {
+        Heading("Rewards")
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 171.dp).clip(RoundedCornerShape(32.dp))
+            .background(Brush.linearGradient(listOf(Paper, Apricot, Rose)))) {
+            val pictureWidth = maxWidth * .50f
+            Image(painterResource(R.drawable.rewards_counter), null, Modifier.align(Alignment.CenterEnd)
+                .width(pictureWidth).height(172.dp).clip(RoundedCornerShape(topStart = 84.dp, bottomStart = 84.dp)),
+                contentScale = ContentScale.Crop, alignment = Alignment.Center)
+            Column(Modifier.align(Alignment.CenterStart).padding(18.dp)
+                .width((maxWidth - pictureWidth - 20.dp).coerceAtLeast(110.dp)),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Label("Available balance", AccentDark)
+                Text(data.balance.toString(), color = Ink, style = FigureStyle.copy(fontSize = 59.sp, lineHeight = 64.sp))
+                Body(credit, color = Ink)
             }
-        }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Raised).padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Label("AVAILABLE BALANCE", Moss)
-                Body(credit, color = White)
-            }
-            Text(data.balance.toString(), color = Lime, style = FigureStyle)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("Shop", "Vouchers", "Relis", "History").forEach { kind -> ToggleChip(kind, tab == kind, { tab = kind }) }
@@ -78,15 +84,16 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
                 val active = data.rewards.filterNot(ShopItem::archived)
                 if (active.isEmpty()) {
                     Body("Set a credit price for a treat you want to earn.")
-                    Action("Add a coffee break", { edit = "coffee" }, background = Lift, foreground = White)
+                    Action("Add a coffee break", { edit = "coffee" }, background = Lift, foreground = Ink)
                 } else active.forEach { reward ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Paper).padding(14.dp),
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(White)
+                        .border(1.dp, Rule, RoundedCornerShape(23.dp)).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(reward.title, Modifier.weight(1f), color = Ink, style = MaterialTheme.typography.titleMedium)
-                            Label("${reward.price} ${credit.caps()}", AccentDark)
+                            Label("${reward.price} $credit", AccentDark)
                         }
-                        if (reward.detail.isNotBlank()) Body(reward.detail, color = PaperMuted)
+                        if (reward.detail.isNotBlank()) Body(reward.detail, color = PaperSlate)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Action("Redeem", { confirm = reward.id }, enabled = !busy && data.balance >= reward.price)
                             Action("Edit", { edit = reward.id }, background = Mint, foreground = Ink)
@@ -115,13 +122,13 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
                     )
                     if (criteria.isNotEmpty()) Body("Ways to earn a sealed pack: ${criteria.joinToString(" · ")}.")
                 } else {
-                    Action("Retry local delivery", { BridgeWork.enqueue(model.getApplication()) }, background = Lift, foreground = White)
+                    Action("Retry local delivery", { BridgeWork.enqueue(model.getApplication()) }, background = Lift, foreground = Ink)
                     data.transfers.forEach { transfer ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Raised).padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(transfer.grant.reason.label(), color = White, style = MaterialTheme.typography.titleMedium)
-                            Label(if (transfer.confirmed) "DELIVERED" else if (transfer.simulated) "PENDING · SIMULATION RECEIVED" else "PENDING",
-                                if (transfer.confirmed) Lime else Lavender)
+                            Text(transfer.grant.reason.label(), color = Ink, style = MaterialTheme.typography.titleMedium)
+                            Label(if (transfer.confirmed) "Delivered" else if (transfer.simulated) "Pending · simulated receipt" else "Pending",
+                                if (transfer.confirmed) Glacier else Iris)
                             if (transfer.status.isNotBlank()) Body(transfer.status)
                             if (!transfer.confirmed) Action("Simulate receipt", {
                                 model.perform {
@@ -129,7 +136,7 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
                                     model.show(if (result.status == Acknowledgement.STORED) "Simulation received the pack."
                                         else "Simulation already has this pack.")
                                 }
-                            }, enabled = !busy, background = Lift, foreground = White)
+                            }, enabled = !busy, background = Lift, foreground = Ink)
                         }
                     }
                 }
@@ -140,11 +147,11 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
                 data.credits.forEach { event ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(event.label, color = White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text(event.label, color = Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                             Label(event.date.full())
                         }
                         Label(if (event.amount > 0) "+${event.amount}" else event.amount.toString(),
-                            if (event.amount > 0) Lime else Rose)
+                            if (event.amount > 0) Glacier else Danger)
                     }
                     Hairline()
                 }
@@ -176,7 +183,7 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
         if (id == "pack") {
             FormDialog("Pack sealed", { revealed = null }) {
                 Reveal {
-                    Image(painterResource(R.drawable.sealed_foil), null, Modifier.fillMaxWidth().height(230.dp)
+                    Image(painterResource(R.drawable.relis_glacier), null, Modifier.fillMaxWidth().height(230.dp)
                         .clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
                 }
                 Body("Your collectible is queued for Relis.")
@@ -195,7 +202,7 @@ internal fun RewardsScreen(data: Archive, model: ArchiveViewModel, date: LocalDa
 private fun RelisPanel(price: Int, credit: String, balance: Int, busy: Boolean, buy: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Raised),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Image(painterResource(R.drawable.sealed_foil), null, Modifier.fillMaxWidth().height(165.dp), contentScale = ContentScale.Crop)
+        Image(painterResource(R.drawable.relis_glacier), null, Modifier.fillMaxWidth().height(165.dp), contentScale = ContentScale.Crop)
         Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Section("Sealed collectibles")
             Body("Earn a pack here and open it in Relis after local delivery.")
@@ -220,16 +227,20 @@ private fun RewardEditor(item: ShopItem?, coffee: Boolean, model: ArchiveViewMod
         }, Modifier.fillMaxWidth(), enabled = !busy && title.isNotBlank() && amount != null && amount in 1..1_000_000)
         if (item != null) Action("Archive reward", {
             model.perform { model.store.saveReward(item.copy(archived = true)); close() }
-        }, enabled = !busy, background = Lift, foreground = Rose)
+        }, enabled = !busy, background = Lift, foreground = Danger)
     }
 }
 
 @Composable
 private fun VoucherTicket(voucher: Voucher, credit: String, animate: Boolean, use: (() -> Unit)?) {
     val content: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Rose).padding(15.dp),
+        Column(Modifier.fillMaxWidth().clip(VoucherPaper)
+            .background(Brush.linearGradient(listOf(Paper, Rose, Lavender))).padding(17.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label(if (voucher.used == null) "PERSONAL VOUCHER" else "USED · ${voucher.used.short().caps()}", Ink)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Label(if (voucher.used == null) "Personal voucher" else "Used ${voucher.used.short()}", AccentDark, Modifier.weight(1f))
+                Glyph("rewards", AccentDark, Modifier.size(22.dp))
+            }
             Section(voucher.title, color = Ink)
             Canvas(Modifier.fillMaxWidth().height(5.dp)) {
                 val skip = 8.dp.toPx()
@@ -239,8 +250,8 @@ private fun VoucherTicket(voucher: Voucher, credit: String, animate: Boolean, us
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Label(voucher.redeemed.short(), PaperMuted)
-                Label("${voucher.cost} ${credit.caps()}", Ink)
+                Label(voucher.redeemed.short(), PaperSlate)
+                Label("${voucher.cost} $credit", Ink)
             }
             if (voucher.used == null && use != null) Action("Mark used", use, background = Ink, foreground = White)
         }
@@ -258,11 +269,32 @@ private fun Reveal(content: @Composable () -> Unit) {
     }
     Box(Modifier.graphicsLayer {
         val settle = progress.value
-        translationY = (1f - settle) * 23.dp.toPx()
-        rotationZ = (1f - settle) * -3f
-        scaleX = .95f + settle * .05f
-        scaleY = scaleX
+        translationY = (1f - settle) * 37.dp.toPx()
+        rotationZ = (1f - settle) * -6f
+        scaleX = .87f + settle * .13f
+        scaleY = .91f + settle * .09f
+        alpha = (.62f + settle * .38f).coerceIn(0f, 1f)
     }) { content() }
+}
+
+private object VoucherPaper : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val corner = with(density) { 19.dp.toPx() }
+        val cut = with(density) { 8.dp.toPx() }
+        val w = size.width
+        val h = size.height
+        val seam = h * .59f
+        return Outline.Generic(Path().apply {
+            moveTo(corner, 0f)
+            lineTo(w - corner, 0f); quadraticTo(w, 0f, w, corner)
+            lineTo(w, seam - cut); cubicTo(w - cut * 1.45f, seam - cut, w - cut * 1.45f, seam + cut, w, seam + cut)
+            lineTo(w, h - corner); quadraticTo(w, h, w - corner, h)
+            lineTo(corner, h); quadraticTo(0f, h, 0f, h - corner)
+            lineTo(0f, seam + cut); cubicTo(cut * 1.45f, seam + cut, cut * 1.45f, seam - cut, 0f, seam - cut)
+            lineTo(0f, corner); quadraticTo(0f, 0f, corner, 0f)
+            close()
+        })
+    }
 }
 
 internal fun GrantReason.label(): String = when (this) {

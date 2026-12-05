@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,7 +59,11 @@ internal fun YearbookScreen(
             IconAction("prev", "Previous year") { if (year > 1900) year-- }
             IconAction("next", "Next year") { if (year < 2200) year++ }
         }
-        YearCover(year, stamps.size, moods.size, data.reflections.count { it.key.year == year })
+        PeriodArtwork(year) { volume ->
+            YearCover(volume, data.days.values.count { it.date.year == volume && it.photo != null },
+                data.days.values.count { it.date.year == volume && it.mood != null },
+                data.reflections.count { it.key.year == volume })
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Chapters", "Collection", "Review").forEach { kind -> ToggleChip(kind, tab == kind, { tab = kind }) }
         }
@@ -74,7 +79,7 @@ internal fun YearbookScreen(
                             "${days.count { it.mood != null }} moods".takeIf { days.any { it.mood != null } },
                             "Reflection".takeIf { !data.reflections[month].isNullOrBlank() }
                         )
-                        Chapter(month, totals.joinToString(" · ").ifEmpty { "Open monthly report" }) { report(month) }
+                        Chapter(month, totals.joinToString(" · ")) { report(month) }
                     }
                 }
             }
@@ -85,7 +90,7 @@ internal fun YearbookScreen(
                     Section(month.title())
                     MonthCalendar(data, month, photos, today, stamp)
                 }
-                Action("Browse the archive", archive, background = Lift, foreground = White)
+                Action("Browse the archive", archive, background = Lift, foreground = Ink)
                 Section("Standout days")
                 StampGallery(stamps.filter(Day::favorite), photos, stamp, "Mark your favorite stamps to feature them here.")
             }
@@ -96,8 +101,8 @@ internal fun YearbookScreen(
                 else counts.forEach { (mood, number) ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Stone(mood, Modifier.size(26.dp))
-                        Body(mood.label, Modifier.weight(1f), White)
-                        Label(if (number == 1) "1 DAY" else "$number DAYS", Moss)
+                        Body(mood.label, Modifier.weight(1f), Ink)
+                        Label(if (number == 1) "1 day" else "$number days", Iris)
                     }
                 }
                 Hairline()
@@ -125,8 +130,8 @@ internal fun YearbookScreen(
                 if (vouchers.isEmpty()) Body("Redeemed rewards for the year will appear here.")
                 else vouchers.forEach { voucher ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Body(voucher.title, Modifier.weight(1f), White)
-                        Label(voucher.redeemed.short(), if (voucher.used == null) Rose else Moss)
+                        Body(voucher.title, Modifier.weight(1f), Ink)
+                        Label(voucher.redeemed.short(), if (voucher.used == null) AccentDark else Iris)
                     }
                 }
                 val transfers = data.transfers.filter {
@@ -140,33 +145,34 @@ internal fun YearbookScreen(
 
 @Composable
 private fun YearCover(year: Int, stamps: Int, moods: Int, reflections: Int) {
-    Box(Modifier.fillMaxWidth().height(197.dp)) {
-        Box(Modifier.fillMaxSize().padding(start = 12.dp, top = 25.dp).clip(RoundedCornerShape(14.dp)).background(Lavender))
-        Box(Modifier.fillMaxSize().padding(start = 6.dp, top = 18.dp, end = 5.dp, bottom = 6.dp)
-            .clip(RoundedCornerShape(14.dp)).background(Rose))
-        Box(Modifier.fillMaxSize().padding(top = 10.dp, end = 11.dp, bottom = 12.dp)
-            .clip(RoundedCornerShape(14.dp)).background(Paper)) {
-            Image(painterResource(R.drawable.cover_ocean), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink.copy(alpha = .72f), Color.Transparent,
-                Ink.copy(alpha = .77f)))))
-            Column(Modifier.fillMaxSize().padding(start = 15.dp, top = 10.dp, end = 15.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Label("ANNUAL RETROSPECTIVE", White, Modifier.padding(top = 6.dp))
-                    Text(year.toString(), color = White,
-                        style = FigureStyle.copy(fontSize = 73.sp, lineHeight = 76.sp, letterSpacing = (-5).sp))
-                }
-                Label("$stamps STAMPS   ·   $moods MOODS   ·   $reflections REFLECTIONS", White)
+    val coverShape = RoundedCornerShape(topStart = 8.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
+    Box(Modifier.fillMaxWidth().padding(end = 7.dp, bottom = 7.dp)) {
+        Box(Modifier.matchParentSize().offset(x = 8.dp, y = 8.dp).shadow(7.dp, coverShape)
+            .background(Color(0xFFADB5E3), coverShape))
+        Box(Modifier.matchParentSize().offset(x = 5.dp, y = 5.dp).background(Apricot, coverShape))
+        Box(Modifier.matchParentSize().offset(x = 3.dp, y = 3.dp).background(White, coverShape))
+        Box(Modifier.fillMaxWidth().clip(coverShape).background(Paper)) {
+            Image(painterResource(R.drawable.volume_horizon), null, Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop, alignment = Alignment.Center)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+                Color(0xFFDBDFF6).copy(alpha = .92f), Color(0xFFF1E4EB).copy(alpha = .38f),
+                Ink.copy(alpha = .64f)))))
+            Canvas(Modifier.matchParentSize()) {
+                val spine = 13.dp.toPx()
+                drawRect(Brush.horizontalGradient(listOf(Color(0xFF626994), Color(0xFFE4DCF5), Color.Transparent), endX = spine),
+                    size = androidx.compose.ui.geometry.Size(spine, size.height))
             }
-        }
-        Canvas(Modifier.fillMaxWidth().height(18.dp).padding(horizontal = 13.dp)) {
-            val number = 17
-            repeat(number) { i ->
-                val x = (i + .5f) * size.width / number
-                drawArc(PaperMuted, 102f, 280f, false, Offset(x - 3.dp.toPx(), 0f),
-                    androidx.compose.ui.geometry.Size(6.dp.toPx(), 15.dp.toPx()), style = Stroke(2.4.dp.toPx()))
-                drawArc(Paper, 122f, 225f, false, Offset(x - 3.dp.toPx(), 0f),
-                    androidx.compose.ui.geometry.Size(6.dp.toPx(), 15.dp.toPx()), style = Stroke(.85.dp.toPx()))
+            Column(Modifier.fillMaxWidth().heightIn(min = 230.dp).padding(start = 27.dp, top = 16.dp, end = 17.dp, bottom = 17.dp),
+                verticalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Label("Annual retrospective", Ink)
+                    Text(year.toString(), color = Ink,
+                        style = FigureStyle.copy(fontSize = 81.sp, lineHeight = 89.sp, letterSpacing = (-5.8).sp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Hairline(White.copy(alpha = .56f))
+                    Label("$stamps stamps  ·  $moods moods  ·  $reflections reflections", White)
+                }
             }
         }
     }
@@ -174,24 +180,23 @@ private fun YearCover(year: Int, stamps: Int, moods: Int, reflections: Int) {
 
 @Composable
 private fun Chapter(month: YearMonth, subtitle: String, open: () -> Unit) {
-    val palette = listOf(Mint, Lavender, Paper, Rose)
+    val palette = listOf(Lavender, Mint, Apricot, Rose)
     val color = palette[(month.monthValue - 1) % palette.size]
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(color)
-        .clickable(role = Role.Button, onClick = open)) {
+    Box(Modifier.fillMaxWidth().tactileClick(onClick = open).clip(RoundedCornerShape(14.dp))
+        .background(Brush.horizontalGradient(listOf(color, White)))) {
         Canvas(Modifier.matchParentSize()) {
             val edge = 23.dp.toPx()
             val x = size.width
             val y = size.height
             drawPath(Path().apply { moveTo(x - edge, y); lineTo(x - edge, y - edge); lineTo(x, y - edge); close() },
                 Ink.copy(alpha = .10f))
-            drawPath(Path().apply { moveTo(x - edge, y); lineTo(x, y - edge); lineTo(x, y); close() }, Ink)
+            drawPath(Path().apply { moveTo(x - edge, y); lineTo(x, y - edge); lineTo(x, y); close() }, Snow)
         }
         Row(Modifier.fillMaxWidth().padding(start = 13.dp, end = 20.dp, top = 11.dp, bottom = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Label(month.monthValue.toString().padStart(2, '0'), PaperMuted)
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(month.title(), color = Ink, style = MaterialTheme.typography.titleMedium)
-                Body(subtitle, color = PaperMuted)
+                if (subtitle.isNotEmpty()) Body(subtitle, color = PaperSlate)
             }
             Glyph("next", Ink, Modifier.size(16.dp))
         }
@@ -211,10 +216,12 @@ internal fun ReportScreen(
     val goals = data.goals.filter { it.starts <= month.atEndOfMonth() && it.ends >= month.atDay(1) }
     val credits = data.credits.filter { YearMonth.from(it.date) == month }
     val busy by model.saving.collectAsStateWithLifecycle()
-    Page {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Label("${month.title().caps()} ${month.year}", Moss)
-            Heading("Monthly report")
+    Page(tint = Color(0xFFEEE5EF)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(29.dp))
+            .background(Brush.linearGradient(listOf(White, Rose, Lavender))).padding(19.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Label(month.year.toString(), Iris)
+            Heading(month.title())
             Body("${stamps.size} stamps · ${entries.count { it.reflection.isNotBlank() }} daily reflections")
         }
         val moods = entries.filter { it.mood != null }
@@ -228,11 +235,11 @@ internal fun ReportScreen(
             goals.forEach { goal ->
                 val activity = remember(data, month, goal, end) { data.attendance(month.atDay(1), end, goal.id) }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Body(goal.title, Modifier.weight(1f), White)
-                    Label("${activity.completed}/${activity.due}", Moss)
+                    Body(goal.title, Modifier.weight(1f), Ink)
+                    Label("${activity.completed}/${activity.due}", Iris)
                 }
                 if (goal.achieved?.let { YearMonth.from(it) == month } == true) {
-                    Label("MILESTONE ACHIEVED · ${goal.achieved.short().caps()}", Lavender)
+                    Label("Milestone achieved ${goal.achieved.short()}", Iris)
                 }
                 Hairline()
             }
@@ -257,14 +264,14 @@ internal fun ReportScreen(
 private fun CreditTotals(credits: List<Credit>, name: String) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Raised).padding(14.dp)) {
         Column(Modifier.weight(1f)) {
-            Label("EARNED", Moss)
-            Text(credits.filter { it.amount > 0 }.sumOf(Credit::amount).toString(), color = White, style = FigureStyle)
+            Label("Earned", Iris)
+            Text(credits.filter { it.amount > 0 }.sumOf(Credit::amount).toString(), color = Ink, style = FigureStyle)
         }
         Column(Modifier.weight(1f)) {
-            Label("SPENT", Rose)
-            Text((-credits.filter { it.amount < 0 }.sumOf(Credit::amount)).toString(), color = White, style = FigureStyle)
+            Label("Spent", AccentDark)
+            Text((-credits.filter { it.amount < 0 }.sumOf(Credit::amount)).toString(), color = Ink, style = FigureStyle)
         }
-        Label(name.caps(), Muted, Modifier.align(Alignment.Bottom))
+        Label(name, Slate, Modifier.align(Alignment.Bottom))
     }
 }
 
@@ -272,7 +279,7 @@ private fun CreditTotals(credits: List<Credit>, name: String) {
 private fun TimelineEntry(title: String, copy: String, open: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Raised).clickable(role = Role.Button, onClick = open)
         .padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Label(title.caps(), Moss)
-        Text(copy, color = White, style = MaterialTheme.typography.bodyMedium, maxLines = 5)
+        Label(title, Iris)
+        Text(copy, color = Ink, style = MaterialTheme.typography.bodyMedium, maxLines = 5)
     }
 }

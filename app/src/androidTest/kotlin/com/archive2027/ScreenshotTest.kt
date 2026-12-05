@@ -3,6 +3,7 @@ package com.archive2027
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,18 +37,19 @@ class ScreenshotTest {
             compose.waitForIdle()
             instrument.waitForIdleSync()
             android.os.SystemClock.sleep(360)
-            val bitmap = requireNotNull(instrument.uiAutomation.takeScreenshot())
+            val bitmap = if (name == "today-empty") compose.onRoot().captureToImage().asAndroidBitmap()
+                else requireNotNull(instrument.uiAutomation.takeScreenshot())
             File(shots, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
 
         fun tab(name: String) = compose.onAllNodesWithText(name)[0].performClick()
 
-        compose.waitUntil(60_000) { compose.onAllNodesWithText("DAILY STAMP").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("Daily stamp").fetchSemanticsNodes().isNotEmpty() }
         capture("today-empty")
 
         runBlocking {
-            val sources = listOf(R.drawable.cover_aurora, R.drawable.cover_ocean, R.drawable.reward_cafe)
+            val sources = listOf(R.drawable.print_alpine, R.drawable.volume_horizon, R.drawable.rewards_counter)
             val photos = sources.map { source ->
                 val file = File(context.cacheDir, "${uuid()}.jpg")
                 val bitmap = BitmapFactory.decodeResource(context.resources, source)
@@ -65,10 +67,12 @@ class ScreenshotTest {
             app.store.saveGoal(goal, emptyList(), listOf(null to "Draw for twenty minutes"), today)
             val checkpoint = requireNotNull(app.store.state.value).checkpoints.last()
             dated.take(6).forEach { date -> app.store.toggle(checkpoint.id, date) }
-            val reward = ShopItem(uuid(), "Coffee and a book", "An hour away from the screen.", 6)
+            val reward = ShopItem(uuid(), "Coffee and a book", "An hour away from the screen.",
+                minOf(6, requireNotNull(app.store.state.value).balance))
             app.store.saveReward(reward)
             app.store.redeem(reward.id, today, uuid())
             app.store.saveReward(ShopItem(uuid(), "Slow afternoon", "A café visit with no other plans.", 12))
+            app.store.saveReward(ShopItem(uuid(), "An evening off", "Time set aside for reading.", 2))
             app.store.reflect(month, "I made more time for things I wanted to remember.")
         }
 
@@ -79,6 +83,8 @@ class ScreenshotTest {
         capture("mood")
         compose.onNodeWithText("Stressed").performScrollTo().performClick()
         compose.waitUntil(30_000) { app.store.state.value?.day(today)?.mood == Mood.STRESSED }
+        compose.onNodeWithText("Mood calendar").performScrollTo()
+        capture("mood-calendar")
         compose.onNodeWithContentDescription("Back").performClick()
         tab("Archive")
         capture("archive")
@@ -86,7 +92,8 @@ class ScreenshotTest {
             .performScrollTo().performClick()
         compose.onNodeWithText("Replace photo").assertExists()
         capture("stamp")
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Save stamp").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Monthly report").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Monthly report").performScrollTo().performClick()
         compose.onNodeWithText("Save monthly reflection").assertExists()
         capture("monthly-report")
@@ -95,8 +102,17 @@ class ScreenshotTest {
         capture("growth")
         tab("Rewards")
         capture("rewards")
-        compose.onNodeWithText("Vouchers").performClick()
+        if (requireNotNull(app.store.state.value).balance >= 2) {
+            compose.onAllNodes(hasText("Redeem") and isEnabled()).onFirst().performScrollTo().performClick()
+            compose.onNodeWithText("Create voucher").performClick()
+            compose.onNodeWithText("Voucher issued").assertExists()
+            capture("voucher-reveal")
+            compose.onNodeWithText("View vouchers").performClick()
+        } else compose.onNodeWithText("Vouchers").performScrollTo().performClick()
         capture("voucher")
+        compose.onNodeWithText("Relis").performScrollTo().performClick()
+        compose.onNodeWithText("Sealed collectibles").assertExists()
+        capture("relis")
         tab("Yearbook")
         capture("yearbook")
         if (today.year < 2027) compose.onNodeWithContentDescription("Previous year").performClick()
@@ -104,5 +120,8 @@ class ScreenshotTest {
         capture("year-collection")
         compose.onNodeWithText("Review").performClick()
         capture("year-review")
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.onNodeWithText("Daily reminder").assertExists()
+        capture("settings")
     }
 }
